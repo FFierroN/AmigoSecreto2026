@@ -321,6 +321,98 @@
       b.onclick = () => elegir(p);
       cont.appendChild(b);
     });
+
+    // Cajita extra: galería libre
+    const g = document.createElement('button');
+    g.className = 'persona galeria';
+    const ico = document.createElement('span');
+    ico.className = 'ico';
+    ico.textContent = '📸';
+    const gn = document.createElement('span');
+    gn.className = 'nom';
+    gn.textContent = 'Ver las fotos';
+    const ge = document.createElement('span');
+    ge.className = 'estado';
+    ge.textContent = 'Entra libremente';
+    g.append(ico, gn, ge);
+    g.onclick = abrirGaleria;
+    cont.appendChild(g);
+  }
+
+  /* ------------------------------------------------------------- galería */
+  // Orden aleatorio pero FIJO: ordena los nombres de archivo y los baraja con una
+  // semilla constante, así todos ven el mismo orden y no cambia entre visitas.
+  function prng(seed) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function fotosGaleria() {
+    const archivos = [];
+    Object.keys(state.fotos.personas).forEach((k) =>
+      state.fotos.personas[k].forEach((f) => archivos.push(f))
+    );
+    archivos.sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0));
+    const r = prng(2026);
+    for (let i = archivos.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [archivos[i], archivos[j]] = [archivos[j], archivos[i]];
+    }
+    return archivos.map(src);
+  }
+
+  const Gal = { lista: [], i: 0 };
+
+  function abrirGaleria() {
+    Gal.lista = fotosGaleria();
+    $('gal-cuenta').textContent = Gal.lista.length + ' fotos · toca una para verla grande';
+    const grid = $('gal-grid');
+    grid.textContent = '';
+    Gal.lista.forEach((u, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Abrir foto ' + (idx + 1));
+      const im = document.createElement('img');
+      im.alt = '';
+      im.loading = 'lazy';
+      im.decoding = 'async';
+      im.src = u;
+      b.appendChild(im);
+      b.onclick = () => abrirVisor(idx);
+      grid.appendChild(b);
+    });
+    show('screen-galeria');
+  }
+
+  function pintarVisor() {
+    const n = Gal.lista.length;
+    $('visor-img').src = Gal.lista[Gal.i];
+    $('visor-cuenta').textContent = Gal.i + 1 + ' / ' + n;
+    // precargar vecinas
+    [1, -1].forEach((d) => cargarImg(Gal.lista[(Gal.i + d + n) % n]));
+  }
+  function abrirVisor(i) {
+    Gal.i = i;
+    pintarVisor();
+    $('visor').hidden = false;
+    document.addEventListener('keydown', teclasVisor);
+  }
+  function cerrarVisor() {
+    $('visor').hidden = true;
+    document.removeEventListener('keydown', teclasVisor);
+  }
+  function moverVisor(d) {
+    const n = Gal.lista.length;
+    Gal.i = (Gal.i + d + n) % n;
+    pintarVisor();
+  }
+  function teclasVisor(e) {
+    if (e.key === 'Escape') cerrarVisor();
+    else if (e.key === 'ArrowRight') moverVisor(1);
+    else if (e.key === 'ArrowLeft') moverVisor(-1);
   }
 
   async function cargarInicio() {
@@ -353,7 +445,7 @@
     // Ya sorteó. Si es el mismo navegador que acaba de sortear, se recupera sin PIN.
     const pend = leerPendiente();
     if (pend && norm(pend.nombre) === norm(p.nombre)) {
-      return mostrarResultado(pend.resultado, 'Tu amigo secreto 🎁', false);
+      return mostrarResultado(pend.resultado, false);
     }
     const resultado = await modal({
       titulo: 'Ya sorteaste',
@@ -368,7 +460,7 @@
         return { valor: r.resultado };
       },
     });
-    if (resultado) mostrarResultado(resultado, 'Tu amigo secreto 🎁', false);
+    if (resultado) mostrarResultado(resultado, false);
   }
 
   /* resultado guardado sólo en esta pestaña, por si se corta el sorteo a mitad */
@@ -513,9 +605,8 @@
     }
     frame.classList.add('ganador');
     marcarStrip(kGanador, 'winner');
-    const leyenda = 'Mira la pinturita qlia que te tocó: ' + resultado;
     const cap = $('tb-caption');
-    cap.textContent = leyenda;
+    ponerLeyenda(cap, resultado);
     cap.hidden = false;
     cap.style.animation = 'none';
     void cap.offsetWidth;
@@ -525,12 +616,24 @@
     await sleep(4200);
     frame.classList.add('fade-out');
     await sleep(950);
-    mostrarResultado(resultado, leyenda, true);
+    mostrarResultado(resultado, true);
   }
 
   /* ------------------------------------------------------------ resultado */
-  function mostrarResultado(resultado, leyenda, conConfeti) {
-    $('res-caption').textContent = leyenda;
+  const FRASES = ['el más weon', 'el más macabeo', 'el más infiel', 'el más mandoneao'];
+
+  /* Leyenda minimalista; el nombre conserva la tipografía navideña de los participantes */
+  function ponerLeyenda(el, nombre) {
+    el.textContent = 'Mira la pinturita qlia que te tocó: ';
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = nombre;
+    el.appendChild(n);
+  }
+
+  function mostrarResultado(resultado, conConfeti) {
+    ponerLeyenda($('res-caption'), resultado);
+    $('res-frase').textContent = 'Tu amigo secreto es ' + FRASES[rand(FRASES.length)];
     $('res-nombre').textContent = resultado;
     const fotos = fotosDe(resultado);
     const main = $('res-main');
@@ -601,6 +704,21 @@
       show('screen-inicio');
     };
     $('btn-salir').onclick = salir;
+    $('btn-gal-volver').onclick = () => show('screen-inicio');
+    $('visor-cerrar').onclick = cerrarVisor;
+    $('visor-prev').onclick = () => moverVisor(-1);
+    $('visor-next').onclick = () => moverVisor(1);
+    let x0 = null;
+    $('visor').addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    $('visor').addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 50) moverVisor(dx < 0 ? 1 : -1);
+    });
+    $('visor').addEventListener('click', (e) => {
+      if (e.target === $('visor')) cerrarVisor();
+    });
 
     await cargarInicio();
 

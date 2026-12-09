@@ -55,7 +55,7 @@
         <div class="perfil">
           <div class="main-wrap"><img id="res-main" alt="" decoding="async"></div>
           <div class="nombre-wrap">
-            <p class="mini">Tu amigo secreto es</p>
+            <p class="frase" id="res-frase"></p>
             <h2 id="res-nombre"></h2>
           </div>
         </div>
@@ -64,7 +64,24 @@
       <button id="btn-salir" class="btn sec">Salir 🔒</button>
       <p class="mini nota">Toca “Salir” antes de pasar el teléfono.</p>
     </section>
+
+    <!-- 4. Galería -->
+    <section id="screen-galeria" class="screen" hidden>
+      <h1 class="h-gal">Las fotos 📸</h1>
+      <p id="gal-cuenta" class="mini"></p>
+      <div id="gal-grid" class="gal-grid"></div>
+      <button id="btn-gal-volver" class="btn sec">← Volver</button>
+    </section>
   </main>
+
+  <!-- Visor de fotos -->
+  <div id="visor" class="visor" hidden>
+    <button id="visor-cerrar" class="visor-btn cerrar" aria-label="Cerrar">✕</button>
+    <button id="visor-prev" class="visor-btn prev" aria-label="Anterior">‹</button>
+    <img id="visor-img" alt="">
+    <button id="visor-next" class="visor-btn next" aria-label="Siguiente">›</button>
+    <p id="visor-cuenta" class="visor-cuenta"></p>
+  </div>
 
   <!-- Modal -->
   <div id="modal" class="modal" hidden>
