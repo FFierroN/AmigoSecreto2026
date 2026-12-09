@@ -553,11 +553,17 @@
 
   async function correrTombola(resultado) {
     const frame = $('tb-frame'), img = $('tb-img');
+    // La foto -1 de cada persona no entra a la tómbola (queda como foto principal del resultado).
+    // Si alguien tiene una sola foto, se usa esa para que la tómbola no quede vacía.
+    const paraTombola = (nombre) => {
+      const fs = fotosDe(nombre);
+      return fs.length > 1 ? fs.slice(1) : fs;
+    };
     const todas = [];
     state.participantes.forEach((p) =>
-      fotosDe(p.nombre).forEach((u) => todas.push({ k: norm(p.nombre), u }))
+      paraTombola(p.nombre).forEach((u) => todas.push({ k: norm(p.nombre), u }))
     );
-    const fotosGanador = fotosDe(resultado);
+    const fotosGanador = paraTombola(resultado);
     const kGanador = norm(resultado);
     const final = fotosGanador.length
       ? { k: kGanador, u: fotosGanador[rand(fotosGanador.length)] }
