@@ -1,0 +1,11 @@
+{
+  "name": "amigo-secreto-2026",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sorteo de amigo secreto con tómbola de fotos",
+  "scripts": {
+    "fotos": "node scripts/generar-fotos.js",
+    "build": "node scripts/generar-fotos.js",
+    "dev": "node scripts/generar-fotos.js && npx --yes serve public"
+  }
+}

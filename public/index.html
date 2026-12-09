@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Amigo Secreto 2026</title>
+  <meta name="description" content="Sorteo del amigo secreto 2026">
+  <meta name="theme-color" content="#06241b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Amigo Secreto">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-layer" id="bg-a"></div>
+  <div class="bg-layer" id="bg-b"></div>
+  <div class="luces" aria-hidden="true"></div>
+  <canvas id="nieve" aria-hidden="true"></canvas>
+  <canvas id="confeti" aria-hidden="true"></canvas>
+
+  <main id="app">
+    <!-- 1. ¿Quién eres? -->
+    <section id="screen-inicio" class="screen">
+      <h1>Amigo Secreto <span class="anio">2026</span> 🎄</h1>
+      <p class="sub">¿Quién eres?</p>
+      <div id="lista" class="lista" aria-live="polite"></div>
+      <p id="msg-inicio" class="msg"></p>
+      <button id="btn-reintentar" class="btn sec" hidden>Reintentar</button>
+    </section>
+
+    <!-- 2. Tómbola -->
+    <section id="screen-tombola" class="screen" hidden>
+      <p id="tb-titulo" class="sub"></p>
+      <p id="tb-caption" class="caption" hidden></p>
+      <div id="tb-frame" class="frame">
+        <img id="tb-img" alt="" decoding="async">
+        <div id="tb-vacio" class="vacio">🎁</div>
+      </div>
+      <div id="tb-strip" class="strip" aria-hidden="true"></div>
+      <button id="btn-girar" class="btn" disabled>Cargando fotos…</button>
+      <button id="btn-volver" class="link">← Volver</button>
+    </section>
+
+    <!-- 3. Resultado -->
+    <section id="screen-resultado" class="screen" hidden>
+      <p class="caption" id="res-caption"></p>
+      <div id="res-perfil" class="perfil-wrap">
+        <div class="perfil">
+          <div class="main-wrap"><img id="res-main" alt="" decoding="async"></div>
+          <div class="nombre-wrap">
+            <p class="mini">Tu amigo secreto es</p>
+            <h2 id="res-nombre"></h2>
+          </div>
+        </div>
+        <div id="res-grid" class="grid3"></div>
+      </div>
+      <button id="btn-salir" class="btn sec">Salir 🔒</button>
+      <p class="mini nota">Toca “Salir” antes de pasar el teléfono.</p>
+    </section>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <h3 id="modal-titulo"></h3>
+      <p id="modal-texto"></p>
+      <input id="modal-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PIN" hidden>
+      <p id="modal-error" class="error" hidden></p>
+      <div class="modal-botones">
+        <button id="modal-cancel" class="btn sec"></button>
+        <button id="modal-ok" class="btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <noscript><p style="padding:2rem;color:#fff">Necesitas activar JavaScript para usar esta página.</p></noscript>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
