@@ -14,9 +14,13 @@
     participantes: [], // [{nombre, sorteado}]
     fotos: { personas: {}, grupo: [] },
     yo: null,
+    modo: 'serio', // 'serio' | 'weviao'
     precarga: null, // Promise
     girando: false,
   };
+  const esWeviao = () => state.modo === 'weviao';
+  const yaSorteo = (p, modo) => !!(modo === 'weviao' ? p.sorteadoWeviao : p.sorteado);
+  const personaActual = () => state.participantes.find((x) => norm(x.nombre) === norm(state.yo));
 
   /* ---------------------------------------------------------- utilidades */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +58,7 @@
     sin_pin: 'Aún no tienes PIN. Pídeselo al admin.',
     faltan_participantes: 'Faltan participantes en el Sheet.',
     exclusiones_imposibles: 'Las exclusiones hacen imposible el sorteo. Avisa al admin.',
+    sorteo_imposible: 'No se pudo armar el sorteo con esas reglas. Avisa al admin.',
   };
   const textoError = (e) => ERRORES[e] || 'Algo falló (' + e + '). Intenta de nuevo.';
 
@@ -83,11 +88,14 @@
         if (s) return s;
       } catch (e) {}
       const nombres = Object.keys(state.fotos.personas).map((k) => k.charAt(0).toUpperCase() + k.slice(1));
-      let asign;
+      let asign, asignW;
       do {
         asign = shuffle(nombres);
       } while (asign.some((n, i) => n === nombres[i]));
-      return { nombres, asign, hechos: [] };
+      do {
+        asignW = shuffle(nombres);
+      } while (asignW.some((n, i) => n === nombres[i] || n === asign[i]));
+      return { nombres, asign, asignW, hechos: [], hechosW: [] };
     },
     save(s) {
       try {
@@ -99,19 +107,29 @@
       const s = this.load();
       const idx = s.nombres.findIndex((n) => norm(n) === norm(p.nombre));
       if (action === 'estado')
-        return { ok: true, participantes: s.nombres.map((n) => ({ nombre: n, sorteado: s.hechos.includes(n) })) };
+        return {
+          ok: true,
+          participantes: s.nombres.map((n) => ({
+            nombre: n,
+            sorteado: s.hechos.includes(n),
+            sorteadoWeviao: (s.hechosW || []).includes(n),
+          })),
+        };
       if (idx < 0) return { ok: false, error: 'nombre_invalido' };
       const n = s.nombres[idx];
+      const w = p.modo === 'weviao';
+      const hechos = w ? (s.hechosW = s.hechosW || []) : s.hechos;
+      const asign = w ? s.asignW : s.asign;
       if (action === 'sortear') {
-        if (s.hechos.includes(n)) return { ok: false, error: 'ya_sorteo' };
-        s.hechos.push(n);
+        if (hechos.includes(n)) return { ok: false, error: 'ya_sorteo' };
+        hechos.push(n);
         this.save(s);
-        return { ok: true, resultado: s.asign[idx] };
+        return { ok: true, resultado: asign[idx] };
       }
       if (action === 'ver') {
-        if (!s.hechos.includes(n)) return { ok: false, error: 'aun_no_sortea' };
+        if (!hechos.includes(n)) return { ok: false, error: 'aun_no_sortea' };
         if (String(p.pin) !== '1234') return { ok: false, error: 'pin_incorrecto' };
-        return { ok: true, resultado: s.asign[idx] };
+        return { ok: true, resultado: asign[idx] };
       }
       return { ok: false, error: 'accion_invalida' };
     },
@@ -304,7 +322,7 @@
     cont.textContent = '';
     state.participantes.forEach((p) => {
       const b = document.createElement('button');
-      b.className = 'persona' + (p.sorteado ? ' listo' : '');
+      b.className = 'persona' + (p.sorteado && p.sorteadoWeviao ? ' listo' : '');
       const img = document.createElement('img');
       img.alt = '';
       img.loading = 'lazy';
@@ -316,7 +334,7 @@
       nom.textContent = p.nombre;
       const est = document.createElement('span');
       est.className = 'estado';
-      est.textContent = p.sorteado ? 'Ya sorteó ✔' : 'Pendiente';
+      est.textContent = 'Serio ' + (p.sorteado ? '✔' : '·') + '  Weviao ' + (p.sorteadoWeviao ? '✔' : '·');
       b.append(img, nom, est);
       b.onclick = () => elegir(p);
       cont.appendChild(b);
@@ -439,11 +457,33 @@
     });
     if (!ok) return;
     state.yo = p.nombre;
+    irAModos();
+  }
 
-    if (!p.sorteado) return irATombola(p);
+  /* ------------------------------------------------- pantalla Serio / Weviao */
+  function pintarBotonModo(id, modo) {
+    const p = personaActual();
+    const hecho = !!p && yaSorteo(p, modo);
+    const b = $(id);
+    b.classList.toggle('hecho', hecho);
+    b.querySelector('.s').textContent = hecho ? 'Ya sorteaste ✔' : 'Toca para sortear';
+  }
 
-    // Ya sorteó. Si es el mismo navegador que acaba de sortear, se recupera sin PIN.
-    const pend = leerPendiente();
+  function irAModos() {
+    $('modo-titulo').textContent = 'Hola, ' + state.yo + ' 🎅';
+    pintarBotonModo('btn-modo-serio', 'serio');
+    pintarBotonModo('btn-modo-weviao', 'weviao');
+    show('screen-modo');
+  }
+
+  async function entrarModo(modo) {
+    const p = personaActual();
+    if (!p) return;
+    state.modo = modo;
+    if (!yaSorteo(p, modo)) return irATombola(p);
+
+    // Ya sorteó este modo. Si es la misma pestaña que acaba de sortear, se recupera sin PIN.
+    const pend = leerPendiente(modo);
     if (pend && norm(pend.nombre) === norm(p.nombre)) {
       return mostrarResultado(pend.resultado, false);
     }
@@ -455,7 +495,7 @@
       input: true,
       validar: async (pin) => {
         if (!String(pin).trim()) return { error: 'Escribe tu PIN.' };
-        const r = await api('ver', { nombre: p.nombre, pin: String(pin).trim() });
+        const r = await api('ver', { nombre: p.nombre, pin: String(pin).trim(), modo });
         if (!r.ok) return { error: textoError(r.error) };
         return { valor: r.resultado };
       },
@@ -464,14 +504,30 @@
   }
 
   /* resultado guardado sólo en esta pestaña, por si se corta el sorteo a mitad */
-  function guardarPendiente(nombre, resultado) {
-    try { sessionStorage.setItem('as26_pend', JSON.stringify({ nombre, resultado })); } catch (e) {}
+  const clavePend = (modo) => 'as26_pend_' + modo;
+  function guardarPendiente(nombre, resultado, modo) {
+    try { sessionStorage.setItem(clavePend(modo), JSON.stringify({ nombre, resultado })); } catch (e) {}
   }
-  function leerPendiente() {
-    try { return JSON.parse(sessionStorage.getItem('as26_pend')); } catch (e) { return null; }
+  function leerPendiente(modo) {
+    try { return JSON.parse(sessionStorage.getItem(clavePend(modo))); } catch (e) { return null; }
   }
   function borrarPendiente() {
-    try { sessionStorage.removeItem('as26_pend'); } catch (e) {}
+    try {
+      sessionStorage.removeItem(clavePend('serio'));
+      sessionStorage.removeItem(clavePend('weviao'));
+      sessionStorage.removeItem('as26_pend'); // clave de versiones anteriores
+    } catch (e) {}
+  }
+
+  /* Foto única del resultado weviao: fija para cada par (quien → a quién), nunca la -1 */
+  function fotoWeviao(quien, receptor) {
+    const fs = fotosDe(receptor);
+    const pool = fs.length > 1 ? fs.slice(1) : fs;
+    if (!pool.length) return '';
+    const s = norm(quien) + '>' + norm(receptor);
+    let h = 7;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return pool[h % pool.length];
   }
 
   /* ------------------------------------------------------------- tómbola */
@@ -495,7 +551,7 @@
   }
 
   function irATombola(p) {
-    $('tb-titulo').textContent = 'Hola, ' + p.nombre + ' 🎅';
+    $('tb-titulo').textContent = esWeviao() ? 'Sorteo weviao 🤪 · ' + p.nombre : 'Sorteo serio 🎁 · ' + p.nombre;
     $('tb-caption').hidden = true;
     const frame = $('tb-frame');
     frame.className = 'frame';
@@ -526,7 +582,7 @@
 
     let resultado;
     try {
-      const r = await api('sortear', { nombre: state.yo });
+      const r = await api('sortear', { nombre: state.yo, modo: state.modo });
       if (!r.ok) {
         state.girando = false;
         toast(textoError(r.error));
@@ -543,12 +599,15 @@
       toast('No hay conexión con el sorteo. Intenta de nuevo.');
       return;
     }
-    guardarPendiente(state.yo, resultado);
+    guardarPendiente(state.yo, resultado, state.modo);
+    // marcar este modo como hecho ya (por si la pantalla se cierra a mitad de la tómbola)
+    const yo = personaActual();
+    if (yo) {
+      if (esWeviao()) yo.sorteadoWeviao = true;
+      else yo.sorteado = true;
+    }
     await correrTombola(resultado);
     state.girando = false;
-    // actualizar estado de la lista en segundo plano
-    const yo = state.participantes.find((x) => norm(x.nombre) === norm(state.yo));
-    if (yo) yo.sorteado = true;
   }
 
   async function correrTombola(resultado) {
@@ -565,8 +624,10 @@
     );
     const fotosGanador = paraTombola(resultado);
     const kGanador = norm(resultado);
+    // Serio: foto final al azar entre las 2 a 7. Weviao: la foto fija de ese par (es la que queda).
+    const uWeviao = esWeviao() ? fotoWeviao(state.yo, resultado) : '';
     const final = fotosGanador.length
-      ? { k: kGanador, u: fotosGanador[rand(fotosGanador.length)] }
+      ? { k: kGanador, u: uWeviao || fotosGanador[rand(fotosGanador.length)] }
       : null;
 
     // Línea de tiempo: parte rápido y se va frenando hasta completar TOMBOLA_MS
@@ -612,7 +673,7 @@
     frame.classList.add('ganador');
     marcarStrip(kGanador, 'winner');
     const cap = $('tb-caption');
-    ponerLeyenda(cap, resultado);
+    ponerLeyenda(cap, resultado, esWeviao());
     cap.hidden = false;
     cap.style.animation = 'none';
     void cap.offsetWidth;
@@ -629,8 +690,8 @@
   const FRASES = ['el más weon', 'el más macabeo', 'el más infiel', 'el más mandoneao'];
 
   /* Leyenda minimalista; el nombre conserva la tipografía navideña de los participantes */
-  function ponerLeyenda(el, nombre) {
-    el.textContent = 'Mira la pinturita qlia que te tocó: ';
+  function ponerLeyenda(el, nombre, weviao) {
+    el.textContent = weviao ? 'Tu amigo weviao es el: ' : 'Mira la pinturita qlia que te tocó: ';
     const n = document.createElement('span');
     n.className = 'n';
     n.textContent = nombre;
@@ -638,7 +699,9 @@
   }
 
   function mostrarResultado(resultado, conConfeti) {
-    ponerLeyenda($('res-caption'), resultado);
+    const weviao = esWeviao();
+    $('screen-resultado').classList.toggle('weviao', weviao);
+    ponerLeyenda($('res-caption'), resultado, weviao);
     $('res-frase').textContent = 'Tu amigo secreto es ' + FRASES[rand(FRASES.length)];
     $('res-nombre').textContent = resultado;
     const fotos = fotosDe(resultado);
@@ -646,8 +709,9 @@
     const grid = $('res-grid');
     grid.textContent = '';
 
-    let principal = fotos[0] || '';
-    const otras = fotos.slice(1);
+    // Weviao: una sola foto (la fija de ese par), sin las demás. Serio: foto 1 + las otras 6.
+    let principal = weviao ? fotoWeviao(state.yo, resultado) : fotos[0] || '';
+    const otras = weviao ? [] : fotos.slice(1);
 
     const pintar = () => {
       if (principal) main.src = principal;
@@ -706,9 +770,15 @@
     $('btn-girar').onclick = girar;
     $('btn-volver').onclick = () => {
       if (state.girando) return;
+      irAModos();
+    };
+    $('btn-modo-serio').onclick = () => entrarModo('serio');
+    $('btn-modo-weviao').onclick = () => entrarModo('weviao');
+    $('btn-modo-volver').onclick = () => {
       state.yo = null;
       show('screen-inicio');
     };
+    $('btn-mis-sorteos').onclick = irAModos;
     $('btn-salir').onclick = salir;
     $('btn-gal-volver').onclick = () => show('screen-inicio');
     $('visor-cerrar').onclick = cerrarVisor;

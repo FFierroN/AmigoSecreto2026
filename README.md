@@ -25,9 +25,10 @@ scripts/                <- genera fotos.json y optimiza fotos
 
 | Hoja | A | B | C |
 |---|---|---|---|
-| **Participantes** | `nombre` | `pin` | `ya_sorteo` (no tocar, lo llena el script) |
-| **Exclusiones** | `quien` | `no_puede_tocar` | |
-| **Sorteo** | `quien` | `le_toca` | (no tocar; tiene los spoilers) |
+| **Participantes** | `nombre` | `pin` | `ya_sorteo` y `ya_sorteo_weviao` (columnas C y D, no tocar) |
+| **Exclusiones** | `quien` | `no_puede_tocar` | (solo para el sorteo serio) |
+| **Sorteo** | `quien` | `le_toca` | (serio; no tocar, tiene los spoilers) |
+| **SorteoWeviao** | `quien` | `le_toca` | (weviao; no tocar, tiene los spoilers) |
 
    - Participantes: un nombre por fila, y un PIN distinto por persona.
    - Exclusiones: una fila por cada exclusión **en cada sentido**. Ej.: `Benja | Pelao` y `Pelao | Benja` si ninguno puede tocarle al otro.
@@ -39,8 +40,12 @@ https://script.google.com/macros/s/AKfycbwj8HV11gJ5YWctPs07_rixjE4xZ_LXx-f7QI5A-
 3. Sin `API_URL` la web corre en **modo demo** (datos locales, PIN 1234) para probar el diseño.
 
 ## Cómo funciona
-- El sorteo completo se genera una sola vez, cuando sortea la primera persona: se enumeran todas las asignaciones válidas (nadie se saca a sí mismo ni a un excluido) y se elige una al azar. Nadie puede quedar sin opciones.
+- Hay **dos sorteos**: *Serio* y *Weviao*. Ambos se generan juntos, una sola vez, cuando sortea la primera persona (en cualquiera de los dos).
+  - Serio: nadie se saca a sí mismo ni a un excluido.
+  - Weviao: sin exclusiones, pero nadie se saca a sí mismo ni a quien le tocó en el serio.
+  - Se enumeran todas las combinaciones válidas y se elige una al azar, así nadie puede quedar sin opciones.
+- En el resultado weviao se ve una sola foto (siempre la misma para cada par, nunca la `-1`).
 - La tómbola es solo animación (10 s): el resultado ya está definido en el servidor.
 - Quien ya sorteó solo puede volver a ver su resultado con su PIN (5 intentos fallidos = bloqueo de 10 min).
-- **Reiniciar:** menú 🎅 → "Reiniciar sorteo".
+- **Reiniciar:** menú 🎅 → "Reiniciar TODO (serio + weviao)", o "Reiniciar SOLO el weviao" (el nuevo weviao se genera distinto del serio que ya existe).
 - Si cambias el código del Apps Script: Implementar → Administrar implementaciones → editar → *Nueva versión*.
