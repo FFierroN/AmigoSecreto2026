@@ -599,6 +599,15 @@
       toast('No hay conexión con el sorteo. Intenta de nuevo.');
       return;
     }
+    // Defensa: el resultado tiene que ser un participante real
+    if (!state.participantes.some((x) => norm(x.nombre) === norm(resultado))) {
+      state.girando = false;
+      btn.disabled = false;
+      btn.textContent = '¡Girar la tómbola! 🎰';
+      $('btn-volver').hidden = false;
+      toast('El sorteo devolvió un dato inválido. Avisa al admin.', 6000);
+      return;
+    }
     guardarPendiente(state.yo, resultado, state.modo);
     // marcar este modo como hecho ya (por si la pantalla se cierra a mitad de la tómbola)
     const yo = personaActual();

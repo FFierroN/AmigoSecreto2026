@@ -82,7 +82,8 @@ function sortear_(nombre, modo) {
 
     const asignacion = obtenerAsignacion_(participantes, modo);
     const resultado = asignacion[norm_(yo.nombre)];
-    if (!resultado) throw new Error('sorteo_inconsistente');
+    // Protección: el resultado debe ser un participante real (nunca un número ni vacío)
+    if (!resultado || !buscar_(participantes, resultado)) throw new Error('sorteo_corrupto_reinicia_desde_el_menu');
 
     hoja_(HOJA_PARTICIPANTES).getRange(yo.fila, modo === 'weviao' ? 4 : 3).setValue(true);
     SpreadsheetApp.flush();
@@ -116,7 +117,7 @@ function ver_(nombre, pin, modo) {
 
   const asignacion = leerAsignacionGuardada_(modo === 'weviao' ? HOJA_SORTEO_WEVIAO : HOJA_SORTEO);
   const resultado = asignacion[norm_(yo.nombre)];
-  if (!resultado) return { ok: false, error: 'sorteo_inconsistente' };
+  if (!resultado || !buscar_(participantes, resultado)) return { ok: false, error: 'sorteo_inconsistente' };
   return { ok: true, resultado: resultado };
 }
 
@@ -142,8 +143,22 @@ function obtenerAsignacion_(participantes, modo) {
     });
   };
 
-  if ((hay(serio) && !completa(serio)) || (hay(wev) && !completa(wev))) {
+  // Todos los receptores guardados deben ser participantes reales (no números ni vacíos)
+  const valida = function (m) {
+    return Object.keys(m).every(function (k) {
+      return nombresNorm.indexOf(norm_(m[k])) >= 0;
+    });
+  };
+
+  // El serio JAMÁS se toca: si está dañado, se avisa y se detiene.
+  if (hay(serio) && (!completa(serio) || !valida(serio))) {
     throw new Error('sorteo_inconsistente_reinicia_desde_el_menu');
+  }
+  // El weviao dañado (por ejemplo, restos de una versión anterior) se descarta y se genera de nuevo.
+  if (hay(wev) && (!completa(wev) || !valida(wev))) {
+    const hojaW = hoja_(HOJA_SORTEO_WEVIAO);
+    if (hojaW.getLastRow() > 1) hojaW.getRange(2, 1, hojaW.getLastRow() - 1, 2).clearContent();
+    wev = {};
   }
 
   // índices (por posición en "nombres") de los sorteos que ya existan
@@ -161,12 +176,12 @@ function obtenerAsignacion_(participantes, modo) {
     // Se agregó el weviao después: debe ser distinto del serio ya existente
     const w = generarWeviao_(nombres.length, aIdx(serio));
     if (!w) throw new Error('sorteo_imposible');
-    escribirAsignacion_(HOJA_SORTEO_WEVIAO, nombres, w);
+    escribirAsignacion_(HOJA_SORTEO_WEVIAO, nombres, indicesANombres_(nombres, w));
   } else if (!hay(serio) && hay(wev)) {
     // Caso raro (alguien borró el serio a mano): se genera uno compatible con el weviao
     const s = generarSerioCompatible_(nombres, leerExclusiones_(), aIdx(wev));
     if (!s) throw new Error('sorteo_imposible');
-    escribirAsignacion_(HOJA_SORTEO, nombres, s);
+    escribirAsignacion_(HOJA_SORTEO, nombres, indicesANombres_(nombres, s));
   }
 
   return leerAsignacionGuardada_(modo === 'weviao' ? HOJA_SORTEO_WEVIAO : HOJA_SORTEO);
@@ -196,6 +211,13 @@ function enumerar_(n, permitido) {
   }
   dfs(0);
   return res;
+}
+
+/** [3, 0, 1] + nombres -> [nombres[3], nombres[0], nombres[1]] */
+function indicesANombres_(nombres, indices) {
+  return indices.map(function (j) {
+    return nombres[j];
+  });
 }
 
 function aleatorio_(arr) {
@@ -277,13 +299,10 @@ function asegurarEstructura_() {
   const ss = SpreadsheetApp.getActive();
   let w = ss.getSheetByName(HOJA_SORTEO_WEVIAO);
   if (!w) w = ss.insertSheet(HOJA_SORTEO_WEVIAO);
-  if (!w.getRange(1, 1).getValue()) {
-    w.getRange(1, 1, 1, 2).setValues([['quien', 'le_toca']]).setFontWeight('bold');
-  }
+  // Los encabezados se fijan siempre (aunque la hoja se haya creado a mano con otros títulos)
+  w.getRange(1, 1, 1, 2).setValues([['quien', 'le_toca']]).setFontWeight('bold');
   const p = ss.getSheetByName(HOJA_PARTICIPANTES);
-  if (p && !p.getRange(1, 4).getValue()) {
-    p.getRange(1, 4).setValue('ya_sorteo_weviao').setFontWeight('bold');
-  }
+  if (p) p.getRange(1, 4).setValue('ya_sorteo_weviao').setFontWeight('bold');
 }
 
 function leerParticipantes_() {
