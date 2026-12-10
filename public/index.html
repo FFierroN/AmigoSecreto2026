@@ -70,15 +70,18 @@
       <p class="caption" id="res-caption"></p>
       <div id="res-perfil" class="perfil-wrap">
         <div class="perfil">
-          <div class="main-wrap"><img id="res-main" alt="" decoding="async"></div>
+          <div class="main-wrap">
+            <img id="res-main" alt="" decoding="async">
+            <img id="res-main-b" alt="" decoding="async" aria-hidden="true">
+          </div>
           <div class="nombre-wrap">
             <p class="frase" id="res-frase"></p>
             <h2 id="res-nombre"></h2>
           </div>
         </div>
+        <p id="res-aviso" class="aviso-wev">Este es el regalo weviao, no te vay a confundir!</p>
         <div id="res-grid" class="grid3"></div>
       </div>
-      <button id="btn-mis-sorteos" class="btn sec">← Mis sorteos</button>
       <button id="btn-salir" class="btn sec">Salir 🔒</button>
       <p class="mini nota">Toca “Salir” antes de pasar el teléfono.</p>
     </section>
@@ -91,6 +94,9 @@
       <button id="btn-gal-volver" class="btn sec">← Volver</button>
     </section>
   </main>
+
+  <!-- Botón chico arriba a la izquierda (solo en la pantalla de resultado) -->
+  <button id="btn-mis-sorteos" class="btn sec chico" hidden>← Mis sorteos</button>
 
   <!-- Visor de fotos -->
   <div id="visor" class="visor" hidden>

@@ -46,7 +46,36 @@
 
   function show(id) {
     document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== id));
+    if (id !== 'screen-resultado') detenerSlide();
+    $('btn-mis-sorteos').hidden = id !== 'screen-resultado';
     window.scrollTo(0, 0);
+  }
+
+  /* Pase de fotos del resultado weviao: mismo cruce suave que el fondo, pero sin opacidad */
+  const SLIDE_MS = 4000;
+  const slide = { timer: null };
+  function detenerSlide() {
+    clearInterval(slide.timer);
+    slide.timer = null;
+  }
+  function iniciarSlide(actual, fotos) {
+    detenerSlide();
+    const a = $('res-main'), b = $('res-main-b');
+    if (fotos.length < 2) return;
+    // empieza por la foto que salió y sigue con las demás, en orden y en bucle
+    const i0 = Math.max(0, fotos.indexOf(actual));
+    const lista = fotos.slice(i0).concat(fotos.slice(0, i0));
+    let k = 0, frente = a, fondo = b;
+    slide.timer = setInterval(async () => {
+      k = (k + 1) % lista.length;
+      const url = lista[k];
+      await cargarImg(url);
+      if (!slide.timer) return;
+      fondo.src = url;
+      fondo.style.opacity = 1;
+      frente.style.opacity = 0;
+      [frente, fondo] = [fondo, frente];
+    }, SLIDE_MS);
   }
 
   const ERRORES = {
@@ -718,9 +747,16 @@
     const grid = $('res-grid');
     grid.textContent = '';
 
-    // Weviao: una sola foto (la fija de ese par), sin las demás. Serio: foto 1 + las otras 6.
+    // Weviao: parte con la foto fija de ese par y luego pasan todas las de la persona.
+    // Serio: foto 1 como principal + las otras 6 abajo.
     let principal = weviao ? fotoWeviao(state.yo, resultado) : fotos[0] || '';
     const otras = weviao ? [] : fotos.slice(1);
+
+    const mainB = $('res-main-b');
+    detenerSlide();
+    mainB.removeAttribute('src');
+    mainB.style.opacity = 0;
+    main.style.opacity = 1;
 
     const pintar = () => {
       if (principal) main.src = principal;
@@ -728,6 +764,7 @@
       main.parentElement.style.visibility = principal ? 'visible' : 'hidden';
     };
     pintar();
+    if (weviao) iniciarSlide(principal, fotos);
 
     const botones = otras.map((u, idx) => {
       const b = document.createElement('button');

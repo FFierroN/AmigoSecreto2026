@@ -193,7 +193,12 @@ h1 .anio { color: var(--crema); }
   flex: 0 0 58%; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden;
   border: 3px solid var(--oro); background: #000;
 }
-.main-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.main-wrap { position: relative; }
+.main-wrap img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block; transition: opacity 1.5s ease;
+}
+#res-main-b { opacity: 0; }
 .nombre-wrap { flex: 1; display: flex; flex-direction: column; gap: 6px; align-items: center; min-width: 0; }
 .nombre-wrap h2 { font-size: clamp(2rem, 9vw, 3rem); overflow-wrap: anywhere; }
 
@@ -316,3 +321,19 @@ h1 .anio { color: var(--crema); }
 .weviao .nombre-wrap, .weviao .grid3 { display: none; }
 .weviao .perfil { justify-content: center; background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0; }
 .weviao .main-wrap { flex: 0 1 auto; width: min(78vw, 380px); }
+
+/* ---------- Ajustes weviao: leyenda y botón chico ---------- */
+.aviso-wev { display: none; }
+.weviao .aviso-wev {
+  display: block; margin-top: 4px;
+  font-size: 1.3rem; font-weight: 800; line-height: 1.25;
+  color: var(--crema); text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+.btn.chico {
+  position: fixed; z-index: 5;
+  top: calc(env(safe-area-inset-top) + 34px); left: 12px;
+  padding: 6px 14px; font-size: 0.85rem; border-width: 1.5px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+#screen-resultado { padding-top: 36px; } /* deja espacio al botón "Mis sorteos" */
